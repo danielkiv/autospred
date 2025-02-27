@@ -3,11 +3,9 @@ Supervised Models
 """
 # Author: Shankar Rao Pandala <shankar.pandala@live.com>
 
-from abc import ABC, abstractmethod
-from base import BaseModel, SklearnModel. PysalSpregModel, MGWRModel
+from slp.base import SklearnModel, PysalSpregModel, MGWRModel
 import datetime
 from mgwr.gwr import MGWR
-from mgwr.sel_bw import Sel_BW
 import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
@@ -24,6 +22,22 @@ from sklearn.metrics import (
     f1_score,
     r2_score,
     mean_squared_error,
+)
+from spreg import (
+    GM_Lag, 
+    ML_Lag, 
+    ML_Error, 
+    GMM_Error, 
+    GM_Error, 
+    GM_Error_Het, 
+    GM_Error_Hom, 
+    GM_Combo, 
+    GM_Combo_Het, 
+    GM_Combo_Hom, 
+    GM_Endog_Error, 
+    GM_Endog_Error_Het, 
+    GM_Endog_Error_Hom, 
+    NSLX
 )
 from tqdm import tqdm
 import time
@@ -61,12 +75,30 @@ SKLEARN_EST = [
     if (issubclass(est[1], RegressorMixin) and (est[0] not in removed_regressors))
 ]
 
+SPREG_MODELS = [
+    ("GM_Lag", PysalSpregModel(GM_Lag)),
+    ("ML_Lag", PysalSpregModel(ML_Lag)),
+    ("ML_Error", PysalSpregModel(ML_Error)),
+    ("GMM_Error", PysalSpregModel(GMM_Error)),
+    ("GM_Error", PysalSpregModel(GM_Error)),
+    ("GM_Error_Het", PysalSpregModel(GM_Error_Het)),
+    ("GM_Error_Hom", PysalSpregModel(GM_Error_Hom)),
+    ("GM_Combo", PysalSpregModel(GM_Combo)),
+    ("GM_Combo_Het", PysalSpregModel(GM_Combo_Het)),
+    ("GM_Combo_Hom", PysalSpregModel(GM_Combo_Hom)),
+    ("GM_Endog_Error", PysalSpregModel(GM_Endog_Error)),
+    ("GM_Endog_Error_Het", PysalSpregModel(GM_Endog_Error_Het)),
+    ("GM_Endog_Error_Hom", PysalSpregModel(GM_Endog_Error_Hom)),
+    ("NSLX", PysalSpregModel(NSLX)),
+]
+
 # Define the model registry
 MODEL_REGISTRY = [
     *SKLEARN_EST,
+    *SPREG_MODELS,
     ("XGBRegressor", SklearnModel(xgboost.XGBRegressor)),
     ("LGBMRegressor", SklearnModel(lightgbm.LGBMRegressor)),
-    ("MGWR", MGWRModel())
+    ("MGWR", MGWRModel(MGWR))
 ]
 
 numeric_transformer = Pipeline(
@@ -284,18 +316,19 @@ class LazyRegressor:
         for name, model in tqdm(self.regressors):
             start = time.time()
             try:
-                            # Handle different fit requirements dynamically
+                # Handle different fit requirements dynamically
                 if isinstance(model, MGWRModel):
                     model.fit(X, y, coords = coords)
-                elif isinstance(model, PysalSpregModel)
+                    # MGWR, according to the package, doesn't take a parameter for prediction
+                    y_pred = model.predict() 
+                elif isinstance(model, PysalSpregModel):
                     model.fit(X, y, W = W)
+                    y_pred = model.predict()
                 else:
                     model.fit(X, y)
-                
-                # This part funky
-                # pipe.fit(X, y)
-                # self.models[name] = pipe
-                # y_pred = pipe.predict(X)
+                    y_pred = model.predict(X)
+
+                self.models[name] = model
 
                 r_squared = r2_score(y, y_pred)
                 adj_rsquared = adjusted_rsquared(

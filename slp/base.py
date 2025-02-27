@@ -1,4 +1,7 @@
 
+from abc import ABC, abstractmethod
+from mgwr.sel_bw import Sel_BW
+
 class BaseModel(ABC):
     @abstractmethod
     def fit(self, X, y, **kwargs):
@@ -23,19 +26,38 @@ class SklearnModel(BaseModel):
 class PysalSpregModel(BaseModel):
     def __init__(self, model):
         self.model = model
+        self.y_pred = None
 
     def fit(self, X, y, W, **kwargs):
-        self.model.fit(X, y, W)  # Spatial models use weight matrix W
+        W.transform = 'r'
+        reg = self.model(y, X, w = W)  # Spatial models use weight matrix W
+        self.y_pred = reg.predy
 
-    def predict(self, X):
-        return self.model.predict(X)
+    def predict(self):
+        return self.y_pred
 
 class MGWRModel(BaseModel):
     def __init__(self, model):
         self.model = model
+        self.y_pred = None
 
     def fit(self, X, y, coords, **kwargs):
-        self.model.fit(X, y, coords)  # MGWR needs coordinates
 
-    def predict(self, X):
-        return self.model.predict(X)
+        selector = Sel_BW(coords, y, X, multi = True)
+        selector.search(multi_bw_min = [2])
+        # selector.search(search_range=[2,len(coords)])
+
+        self.model(coords = coords, 
+                   X = X, 
+                   y = y,
+                   selector = selector,
+                   fixed = False, 
+                   kernel = 'bisquare', 
+                   sigma2_v1 = True
+                   )  # MGWR needs coordinates
+        
+        self.y_pred = self.model.fit()
+
+    def predict(self):
+        print(self.y_pred)
+        return self.y_pred
