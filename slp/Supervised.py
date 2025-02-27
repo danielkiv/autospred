@@ -4,6 +4,7 @@ Supervised Models
 # Author: Shankar Rao Pandala <shankar.pandala@live.com>
 
 from abc import ABC, abstractmethod
+from base import BaseModel, SklearnModel. PysalSpregModel, MGWRModel
 import datetime
 from mgwr.gwr import MGWR
 from mgwr.sel_bw import Sel_BW
@@ -36,23 +37,6 @@ warnings.filterwarnings("ignore")
 pd.set_option("display.precision", 2)
 pd.set_option("display.float_format", lambda x: "%.2f" % x)
 
-removed_classifiers = [
-    "ClassifierChain",
-    "ComplementNB",
-    "GradientBoostingClassifier",
-    "GaussianProcessClassifier",
-    "HistGradientBoostingClassifier",
-    "MLPClassifier",
-    "LogisticRegressionCV", 
-    "MultiOutputClassifier", 
-    "MultinomialNB", 
-    "OneVsOneClassifier",
-    "OneVsRestClassifier",
-    "OutputCodeClassifier",
-    "RadiusNeighborsClassifier",
-    "VotingClassifier",
-]
-
 removed_regressors = [
     "TheilSenRegressor",
     "ARDRegression", 
@@ -71,25 +55,19 @@ removed_regressors = [
     "VotingRegressor", 
 ]
 
-# CLASSIFIERS = [
-#     est
-#     for est in all_estimators()
-#     if (issubclass(est[1], ClassifierMixin) and (est[0] not in removed_classifiers))
-# ]
-
-REGRESSORS = [
-    est
+SKLEARN_EST = [
+    (est[0], SklearnModel(est[1]))
     for est in all_estimators()
     if (issubclass(est[1], RegressorMixin) and (est[0] not in removed_regressors))
 ]
 
-REGRESSORS.append(("XGBRegressor", xgboost.XGBRegressor))
-REGRESSORS.append(("LGBMRegressor", lightgbm.LGBMRegressor))
-# REGRESSORS.append(('CatBoostRegressor',catboost.CatBoostRegressor))
-
-# CLASSIFIERS.append(("XGBClassifier", xgboost.XGBClassifier))
-# CLASSIFIERS.append(("LGBMClassifier", lightgbm.LGBMClassifier))
-# CLASSIFIERS.append(('CatBoostClassifier',catboost.CatBoostClassifier))
+# Define the model registry
+MODEL_REGISTRY = [
+    *SKLEARN_EST,
+    ("XGBRegressor", SklearnModel(xgboost.XGBRegressor)),
+    ("LGBMRegressor", SklearnModel(lightgbm.LGBMRegressor)),
+    ("MGWR", MGWRModel())
+]
 
 numeric_transformer = Pipeline(
     steps=[("imputer", SimpleImputer(strategy="mean")), ("scaler", StandardScaler())]
@@ -109,9 +87,6 @@ categorical_transformer_high = Pipeline(
         ("encoding", OrdinalEncoder()),
     ]
 )
-
-
-# Helper function
 
 
 def get_card_split(df, cols, n=11):
@@ -140,19 +115,6 @@ def get_card_split(df, cols, n=11):
 
 def adjusted_rsquared(r2, n, p):
     return 1 - (1 - r2) * ((n - 1) / (n - p - 1))
-
-# Aspatial sklearn
-class BaseModel(ABC):
-    @abstractmethod
-    def fit(self, X, y, **kwargs):
-        pass
-
-class PysalSpreg(BaseModel):
-    def fit(self, X, y, **kwargs):
-
-class MGWR(BaseModel):
-    def fit(self, X, y, **kwargs):
-
 
 class LazyRegressor:
     """
@@ -307,7 +269,7 @@ class LazyRegressor:
         preprocessed = preprocessor.fit_transform(X)
 
         if self.regressors == "all":
-            self.regressors = REGRESSORS
+            self.regressors = MODEL_REGISTRY
         else:
             try:
                 temp_list = []
@@ -322,21 +284,18 @@ class LazyRegressor:
         for name, model in tqdm(self.regressors):
             start = time.time()
             try:
-                if "random_state" in model().get_params().keys():
-                    pipe = Pipeline(
-                        steps=[
-                            ("preprocessor", preprocessor),
-                            ("regressor", model(random_state=self.random_state)),
-                        ]
-                    )
+                            # Handle different fit requirements dynamically
+                if isinstance(model, MGWRModel):
+                    model.fit(X, y, coords = coords)
+                elif isinstance(model, PysalSpregModel)
+                    model.fit(X, y, W = W)
                 else:
-                    pipe = Pipeline(
-                        steps=[("preprocessor", preprocessor), ("regressor", model())]
-                    )
-
-                pipe.fit(X, y)
-                self.models[name] = pipe
-                y_pred = pipe.predict(X)
+                    model.fit(X, y)
+                
+                # This part funky
+                # pipe.fit(X, y)
+                # self.models[name] = pipe
+                # y_pred = pipe.predict(X)
 
                 r_squared = r2_score(y, y_pred)
                 adj_rsquared = adjusted_rsquared(
