@@ -56,8 +56,12 @@ class MGWRModel(BaseModel):
                    sigma2_v1 = True
                    )  # MGWR needs coordinates
         
-        self.y_pred = self.model.fit()
+        results = self.model.fit()
+
+        # Running summary() on results does give the error metrics
+        # possible to get y_hat values? seems entirely inference.
+        pass
 
     def predict(self):
-        print(self.y_pred)
-        return self.y_pred
+        # return self.y_pred
+        pass
