@@ -298,7 +298,7 @@ class LazyRegressor:
         )
 
         # Fit the transformers and transfom the data and concatenate
-        preprocessed = preprocessor.fit_transform(X)
+        X = preprocessor.fit_transform(X)
 
         if self.regressors == "all":
             self.regressors = MODEL_REGISTRY

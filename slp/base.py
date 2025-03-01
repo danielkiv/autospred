@@ -20,6 +20,8 @@ class SklearnModel(BaseModel):
     def fit(self, X, y, **kwargs):
         self.model.fit(X, y)  # sklearn models only use X, y
 
+        return
+
     def predict(self, X):
         return self.model.predict(X)
 
@@ -32,6 +34,8 @@ class PysalSpregModel(BaseModel):
         W.transform = 'r'
         reg = self.model(y, X, w = W)  # Spatial models use weight matrix W
         self.y_pred = reg.predy
+
+        return
 
     def predict(self):
         return self.y_pred
@@ -47,21 +51,21 @@ class MGWRModel(BaseModel):
         selector.search(multi_bw_min = [2])
         # selector.search(search_range=[2,len(coords)])
 
-        self.model(coords = coords, 
+        results = self.model(coords = coords, 
                    X = X, 
                    y = y,
                    selector = selector,
                    fixed = False, 
                    kernel = 'bisquare', 
                    sigma2_v1 = True
-                   )  # MGWR needs coordinates
+                   ).fit()  # MGWR needs coordinates
         
-        results = self.model.fit()
+        self.y_pred = results.predy
 
         # Running summary() on results does give the error metrics
         # possible to get y_hat values? seems entirely inference.
-        pass
+
+        return
 
     def predict(self):
-        # return self.y_pred
-        pass
+        return self.y_pred
