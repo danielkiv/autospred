@@ -360,7 +360,9 @@ class LazyRegressor:
 
                     print(scores_verbose)
                 if self.predictions:
-                    predictions[name] = y_pred
+                    # Flatten array because when combining at the Pandas DataFrame stage
+                    # requires 1-dimensional array as pre-input
+                    predictions[name] = y_pred.flatten()
             except Exception as exception:
                 if self.ignore_warnings is False:
                     print(name + " model failed to execute")
