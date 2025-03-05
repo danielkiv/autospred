@@ -3,7 +3,7 @@ Supervised Models
 """
 # Author: Shankar Rao Pandala <shankar.pandala@live.com>
 
-from slp.base import SklearnModel, PysalSpregModel, MGWRModel
+from autospred.base import SklearnModel, PysalSpregModel, MGWRModel
 import datetime
 from mgwr.gwr import MGWR
 import numpy as np
@@ -24,19 +24,19 @@ from sklearn.metrics import (
     mean_squared_error,
 )
 from spreg import (
-    GM_Lag, 
-    ML_Lag, 
-    ML_Error, 
-    GMM_Error, 
-    GM_Error, 
-    GM_Error_Het, 
-    GM_Error_Hom, 
-    GM_Combo, 
-    GM_Combo_Het, 
-    GM_Combo_Hom, 
-    GM_Endog_Error, 
-    GM_Endog_Error_Het, 
-    GM_Endog_Error_Hom, 
+    GM_Lag,
+    ML_Lag,
+    ML_Error,
+    GMM_Error,
+    GM_Error,
+    GM_Error_Het,
+    GM_Error_Hom,
+    GM_Combo,
+    GM_Combo_Het,
+    GM_Combo_Hom,
+    GM_Endog_Error,
+    GM_Endog_Error_Het,
+    GM_Endog_Error_Hom,
     NSLX
 )
 from tqdm import tqdm
@@ -53,20 +53,20 @@ pd.set_option("display.float_format", lambda x: "%.2f" % x)
 
 removed_regressors = [
     "TheilSenRegressor",
-    "ARDRegression", 
-    "CCA", 
-    "IsotonicRegression", 
+    "ARDRegression",
+    "CCA",
+    "IsotonicRegression",
     "StackingRegressor",
-    "MultiOutputRegressor", 
-    "MultiTaskElasticNet", 
-    "MultiTaskElasticNetCV", 
-    "MultiTaskLasso", 
-    "MultiTaskLassoCV", 
-    "PLSCanonical", 
-    "PLSRegression", 
-    "RadiusNeighborsRegressor", 
-    "RegressorChain", 
-    "VotingRegressor", 
+    "MultiOutputRegressor",
+    "MultiTaskElasticNet",
+    "MultiTaskElasticNetCV",
+    "MultiTaskLasso",
+    "MultiTaskLassoCV",
+    "PLSCanonical",
+    "PLSRegression",
+    "RadiusNeighborsRegressor",
+    "RegressorChain",
+    "VotingRegressor"
 ]
 
 SKLEARN_EST = [
@@ -76,20 +76,20 @@ SKLEARN_EST = [
 ]
 
 SPREG_MODELS = [
-    ("GM_Lag", PysalSpregModel(GM_Lag)),
-    ("ML_Lag", PysalSpregModel(ML_Lag)),
-    ("ML_Error", PysalSpregModel(ML_Error)),
-    ("GMM_Error", PysalSpregModel(GMM_Error)),
-    ("GM_Error", PysalSpregModel(GM_Error)),
-    ("GM_Error_Het", PysalSpregModel(GM_Error_Het)),
-    ("GM_Error_Hom", PysalSpregModel(GM_Error_Hom)),
-    ("GM_Combo", PysalSpregModel(GM_Combo)),
-    ("GM_Combo_Het", PysalSpregModel(GM_Combo_Het)),
-    ("GM_Combo_Hom", PysalSpregModel(GM_Combo_Hom)),
-    ("GM_Endog_Error", PysalSpregModel(GM_Endog_Error)),
-    ("GM_Endog_Error_Het", PysalSpregModel(GM_Endog_Error_Het)),
-    ("GM_Endog_Error_Hom", PysalSpregModel(GM_Endog_Error_Hom)),
-    ("NSLX", PysalSpregModel(NSLX)),
+    ("spreg.GM_Lag", PysalSpregModel(GM_Lag)),
+    ("spreg.ML_Lag", PysalSpregModel(ML_Lag)),
+    ("spreg.ML_Error", PysalSpregModel(ML_Error)),
+    ("spreg.GMM_Error", PysalSpregModel(GMM_Error)),
+    ("spreg.GM_Error", PysalSpregModel(GM_Error)),
+    ("spreg.GM_Error_Het", PysalSpregModel(GM_Error_Het)),
+    ("spreg.GM_Error_Hom", PysalSpregModel(GM_Error_Hom)),
+    ("spreg.GM_Combo", PysalSpregModel(GM_Combo)),
+    ("spreg.GM_Combo_Het", PysalSpregModel(GM_Combo_Het)),
+    ("spreg.GM_Combo_Hom", PysalSpregModel(GM_Combo_Hom)),
+    ("spreg.GM_Endog_Error", PysalSpregModel(GM_Endog_Error)),
+    ("spreg.GM_Endog_Error_Het", PysalSpregModel(GM_Endog_Error_Het)),
+    ("spreg.GM_Endog_Error_Hom", PysalSpregModel(GM_Endog_Error_Hom)),
+    ("spreg.NSLX", PysalSpregModel(NSLX)),
 ]
 
 # Define the model registry
@@ -98,7 +98,7 @@ MODEL_REGISTRY = [
     *SPREG_MODELS,
     ("XGBRegressor", SklearnModel(xgboost.XGBRegressor)),
     ("LGBMRegressor", SklearnModel(lightgbm.LGBMRegressor)),
-    ("MGWR", MGWRModel(MGWR))
+    ("mgwr.MGWR", MGWRModel(MGWR))
 ]
 
 numeric_transformer = Pipeline(
@@ -121,7 +121,7 @@ categorical_transformer_high = Pipeline(
 )
 
 
-def get_card_split(df, cols, n=11):
+def get_card_split(df: pd.DataFrame, cols: list, n: int = 11):
     """
     Splits categorical columns into 2 lists based on cardinality (i.e # of unique values)
     Parameters
@@ -145,8 +145,24 @@ def get_card_split(df, cols, n=11):
     return card_low, card_high
 
 
-def adjusted_rsquared(r2, n, p):
+def adjusted_rsquared(r2: float, n: int, p: int) -> float:
+    """
+    Calculates the adjusted R2 of the model.
+    Parameters
+    ----------
+        r2 : float
+            unadjusted R2 value
+        n : int
+            sample size
+        p : int
+            number of explanatory variables
+    Returns
+    -------
+        float
+            adjusted R2
+    """
     return 1 - (1 - r2) * ((n - 1) / (n - p - 1))
+
 
 class LazyRegressor:
     """
@@ -247,7 +263,7 @@ class LazyRegressor:
         self.regressors = regressors
 
     def fit(self, X, y, coords, W):
-        """Fit regression algorithms to X and y, incorporating spatial effects 
+        """Fit regression algorithms to X and y, incorporating spatial effects
         using coordinates and a spatial weight matrix.
 
         Parameters
@@ -318,11 +334,11 @@ class LazyRegressor:
             try:
                 # Handle different fit requirements dynamically
                 if isinstance(model, MGWRModel):
-                    model.fit(X, y, coords = coords)
+                    model.fit(X, y, coords=coords)
                     # MGWR, according to the package, doesn't take a parameter for prediction
-                    y_pred = model.predict() 
+                    y_pred = model.predict()
                 elif isinstance(model, PysalSpregModel):
-                    model.fit(X, y, W = W)
+                    model.fit(X, y, W=W)
                     y_pred = model.predict()
                 else:
                     model.fit(X, y)
@@ -409,7 +425,7 @@ class LazyRegressor:
         Returns
         -------
         models: dict-object,
-            Returns a dictionary with each model pipeline as value 
+            Returns a dictionary with each model pipeline as value
             with key as name of models.
         """
         if len(self.models.keys()) == 0:

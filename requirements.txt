@@ -1,0 +1,9 @@
+mgwr
+numpy
+pandas
+pysal
+scikit-learn
+spreg
+tqdm
+xgboost
+lightgbm
