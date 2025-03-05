@@ -1,4 +1,4 @@
-# **Spatial Lazy Predict**
+# **Autospred (Automatic Spatial Prediction)**
 🚀 A **Lazy Predict**-style library for quickly benchmarking various **spatial regression models** using **Scikit-learn**, **MGWR**, and **PySAL's spreg**.
 
 ## **🌟 Features**
