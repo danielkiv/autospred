@@ -1,6 +1,7 @@
 """
 Supervised Models
 """
+
 # Author: Shankar Rao Pandala <shankar.pandala@live.com>
 
 from autospred.base import SklearnModel, PysalSpregModel, MGWRModel
@@ -37,7 +38,7 @@ from spreg import (
     GM_Endog_Error,
     GM_Endog_Error_Het,
     GM_Endog_Error_Hom,
-    NSLX
+    NSLX,
 )
 from tqdm import tqdm
 import time
@@ -66,7 +67,7 @@ removed_regressors = [
     "PLSRegression",
     "RadiusNeighborsRegressor",
     "RegressorChain",
-    "VotingRegressor"
+    "VotingRegressor",
 ]
 
 SKLEARN_EST = [
@@ -98,7 +99,7 @@ MODEL_REGISTRY = [
     *SPREG_MODELS,
     ("XGBRegressor", SklearnModel(xgboost.XGBRegressor)),
     ("LGBMRegressor", SklearnModel(lightgbm.LGBMRegressor)),
-    ("mgwr.MGWR", MGWRModel(MGWR))
+    ("mgwr.MGWR", MGWRModel(MGWR)),
 ]
 
 numeric_transformer = Pipeline(
@@ -301,9 +302,7 @@ class LazyRegressor:
         numeric_features = X.select_dtypes(include=[np.number]).columns
         categorical_features = X.select_dtypes(include=["object"]).columns
 
-        categorical_low, categorical_high = get_card_split(
-            X, categorical_features
-        )
+        categorical_low, categorical_high = get_card_split(X, categorical_features)
 
         preprocessor = ColumnTransformer(
             transformers=[
@@ -347,9 +346,7 @@ class LazyRegressor:
                 self.models[name] = model
 
                 r_squared = r2_score(y, y_pred)
-                adj_rsquared = adjusted_rsquared(
-                    r_squared, X.shape[0], X.shape[1]
-                )
+                adj_rsquared = adjusted_rsquared(r_squared, X.shape[0], X.shape[1])
                 rmse = np.sqrt(mean_squared_error(y, y_pred))
 
                 names.append(name)
