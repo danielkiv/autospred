@@ -2,7 +2,7 @@
 
 **Automatic Spatial Prediction and Model Benchmarking**
 
-Autospred is a Python library designed for geospatial data scientists and researchers who need to quickly evaluate and compare multiple spatial regression models. Inspired by LazyPredict, it provides a unified interface to benchmark dozens of regression algorithms—including scikit-learn estimators, gradient boosting models, and spatial econometrics methods from PySAL and MGWR—in a single function call.
+Autospred is a Python library designed for geospatial data scientists and researchers who need to quickly evaluate and compare multiple spatial regression models. Inspired by LazyPredict, it provides a unified interface to benchmark dozens of regression algorithms, including scikit-learn estimators, gradient boosting models, and spatial econometrics methods from PySAL and MGWR—in a single function call.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
