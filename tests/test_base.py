@@ -140,7 +140,7 @@ class TestMGWRModel:
         mock_results.predy = np.ones(20)
         mock_mgwr_cls.return_value.fit.return_value = mock_results
 
-        with patch("autospred.base.Sel_BW") as mock_sel_bw:
+        with patch("mgwr.sel_bw.Sel_BW") as mock_sel_bw:
             mock_selector = MagicMock()
             mock_sel_bw.return_value = mock_selector
 

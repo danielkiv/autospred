@@ -207,7 +207,7 @@ def adjusted_r_squared(r2: float, n: int, p: int) -> float:
 def _build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     """Create a column transformer for the given feature matrix."""
     numeric_features = X.select_dtypes(include=[np.number]).columns
-    categorical_features = X.select_dtypes(include=["object"]).columns
+    categorical_features = X.select_dtypes(include=["object", "string"]).columns
     cat_low, cat_high = get_card_split(X, categorical_features)
 
     return ColumnTransformer(
