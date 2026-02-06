@@ -3,6 +3,8 @@ mgwr
 numpy
 pandas
 pysal
+pytest
+pytest-cov
 scikit-learn
 spreg
 tqdm

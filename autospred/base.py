@@ -1,60 +1,165 @@
+"""Base model abstractions for autospred.
+
+Provides adapter classes that wrap scikit-learn, PySAL spreg, and MGWR
+models behind a unified fit/predict interface.
+"""
+
+from __future__ import annotations
+
+import logging
 from abc import ABC, abstractmethod
-from mgwr.sel_bw import Sel_BW
+from typing import Any
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+logger = logging.getLogger(__name__)
 
 
 class BaseModel(ABC):
-    @abstractmethod
-    def fit(self, X, y, **kwargs):
-        """Fit the model with given data"""
-        pass
+    """Abstract base class for all model wrappers."""
 
     @abstractmethod
-    def predict(self, X):
-        """Make predictions"""
-        pass
+    def fit(self, X: ArrayLike, y: ArrayLike, **kwargs: Any) -> None:
+        """Fit the model to the training data.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            Feature matrix.
+        y : array-like of shape (n_samples,)
+            Target values.
+        **kwargs
+            Additional keyword arguments required by specific model types
+            (e.g., spatial weight matrices, coordinates).
+        """
+
+    @abstractmethod
+    def predict(self, X: ArrayLike | None = None) -> np.ndarray:
+        """Generate predictions.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features), optional
+            Feature matrix. Required for sklearn-style models; ignored by
+            models that compute predictions during fitting.
+
+        Returns
+        -------
+        np.ndarray
+            Predicted values.
+        """
 
 
 class SklearnModel(BaseModel):
-    def __init__(self, model):
-        self.model = model()
+    """Wrapper for scikit-learn compatible regressors.
 
-    def fit(self, X, y, **kwargs):
-        self.model.fit(X, y)  # sklearn models only use X, y
+    Parameters
+    ----------
+    model_cls : type
+        An *uninstantiated* scikit-learn estimator class (e.g.,
+        ``sklearn.linear_model.Ridge``).
+    """
 
-        return
+    def __init__(self, model_cls: type) -> None:
+        self.model_cls = model_cls
+        self.model_: Any | None = None
 
-    def predict(self, X):
-        return self.model.predict(X)
+    def fit(self, X: ArrayLike, y: ArrayLike, **kwargs: Any) -> None:
+        self.model_ = self.model_cls()
+        self.model_.fit(X, y)
+
+    def predict(self, X: ArrayLike | None = None) -> np.ndarray:
+        if self.model_ is None:
+            raise RuntimeError("Model has not been fitted. Call fit() first.")
+        if X is None:
+            raise ValueError("SklearnModel.predict() requires feature matrix X.")
+        return self.model_.predict(X)
 
 
 class PysalSpregModel(BaseModel):
-    def __init__(self, model):
-        self.model = model
-        self.y_pred = None
+    """Wrapper for PySAL spreg spatial regression models.
 
-    def fit(self, X, y, W, **kwargs):
+    Parameters
+    ----------
+    model_cls : type
+        A PySAL spreg model class (e.g., ``spreg.GM_Lag``).
+
+    Notes
+    -----
+    Spreg models compute predictions during fitting; ``predict()`` returns
+    the fitted values from the last call to ``fit()``.
+    """
+
+    def __init__(self, model_cls: type) -> None:
+        self.model_cls = model_cls
+        self._y_pred: np.ndarray | None = None
+
+    def fit(self, X: ArrayLike, y: ArrayLike, *, W: Any, **kwargs: Any) -> None:
+        """Fit a spatial regression model.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            Feature matrix.
+        y : array-like of shape (n_samples,)
+            Target values.
+        W : libpysal.weights.W
+            Spatial weight matrix. Will be row-standardised before fitting.
+        """
         W.transform = "r"
-        reg = self.model(y, X, w=W)  # Spatial models use weight matrix W
-        self.y_pred = reg.predy
+        reg = self.model_cls(y, X, w=W)
+        self._y_pred = reg.predy
 
-        return
-
-    def predict(self):
-        return self.y_pred
+    def predict(self, X: ArrayLike | None = None) -> np.ndarray:
+        if self._y_pred is None:
+            raise RuntimeError("Model has not been fitted. Call fit() first.")
+        return self._y_pred
 
 
 class MGWRModel(BaseModel):
-    def __init__(self, model):
-        self.model = model
-        self.y_pred = None
+    """Wrapper for Multiscale Geographically Weighted Regression (MGWR).
 
-    def fit(self, X, y, coords, **kwargs):
+    Parameters
+    ----------
+    model_cls : type
+        The MGWR model class (``mgwr.gwr.MGWR``).
+
+    Notes
+    -----
+    MGWR computes predictions during fitting; ``predict()`` returns the
+    fitted values from the last call to ``fit()``.
+    """
+
+    def __init__(self, model_cls: type) -> None:
+        self.model_cls = model_cls
+        self._y_pred: np.ndarray | None = None
+
+    def fit(
+        self,
+        X: ArrayLike,
+        y: ArrayLike,
+        *,
+        coords: ArrayLike,
+        **kwargs: Any,
+    ) -> None:
+        """Fit the MGWR model.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            Feature matrix.
+        y : array-like of shape (n_samples,)
+            Target values.
+        coords : array-like of shape (n_samples, 2)
+            Spatial coordinates (latitude, longitude) for each sample.
+        """
+        from mgwr.sel_bw import Sel_BW  # deferred import to keep module lightweight
 
         selector = Sel_BW(coords, y, X, multi=True)
         selector.search(multi_bw_min=[2])
-        # selector.search(search_range=[2,len(coords)])
 
-        results = self.model(
+        results = self.model_cls(
             coords=coords,
             X=X,
             y=y,
@@ -62,13 +167,10 @@ class MGWRModel(BaseModel):
             fixed=False,
             kernel="bisquare",
             sigma2_v1=True,
-        ).fit()  # MGWR needs coordinates
-        self.y_pred = results.predy
+        ).fit()
+        self._y_pred = results.predy
 
-        # Running summary() on results does give the error metrics
-        # possible to get y_hat values? seems entirely inference.
-
-        return
-
-    def predict(self):
-        return self.y_pred
+    def predict(self, X: ArrayLike | None = None) -> np.ndarray:
+        if self._y_pred is None:
+            raise RuntimeError("Model has not been fitted. Call fit() first.")
+        return self._y_pred
