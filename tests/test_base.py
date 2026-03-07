@@ -14,6 +14,7 @@ from autospred.base import BaseModel, MGWRModel, PysalSpregModel, SklearnModel
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def sample_X():
     """Simple 20×3 feature matrix."""
@@ -39,6 +40,7 @@ def sample_coords():
 # BaseModel cannot be instantiated
 # ---------------------------------------------------------------------------
 
+
 class TestBaseModel:
     def test_cannot_instantiate(self):
         with pytest.raises(TypeError):
@@ -48,6 +50,7 @@ class TestBaseModel:
 # ---------------------------------------------------------------------------
 # SklearnModel
 # ---------------------------------------------------------------------------
+
 
 class TestSklearnModel:
     def test_fit_predict(self, sample_X, sample_y):
@@ -92,6 +95,7 @@ class TestSklearnModel:
 # PysalSpregModel
 # ---------------------------------------------------------------------------
 
+
 class TestPysalSpregModel:
     def test_fit_predict_with_mock(self, sample_X, sample_y):
         """Using a mock spreg class to avoid heavy dependencies in CI."""
@@ -121,6 +125,7 @@ class TestPysalSpregModel:
 # ---------------------------------------------------------------------------
 # MGWRModel
 # ---------------------------------------------------------------------------
+
 
 class TestMGWRModel:
     @patch("autospred.base.MGWRModel.fit")

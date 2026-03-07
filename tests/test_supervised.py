@@ -21,6 +21,7 @@ from autospred.supervised import (
 # adjusted_r_squared
 # ---------------------------------------------------------------------------
 
+
 class TestAdjustedRSquared:
     def test_perfect_fit(self):
         assert adjusted_r_squared(1.0, 100, 5) == 1.0
@@ -52,12 +53,13 @@ class TestAdjustedRSquared:
 # get_card_split
 # ---------------------------------------------------------------------------
 
+
 class TestGetCardSplit:
     def test_basic_split(self):
         df = pd.DataFrame(
             {
-                "low": ["a", "b", "c"] * 10,          # 3 unique
-                "high": [str(i) for i in range(30)],   # 30 unique
+                "low": ["a", "b", "c"] * 10,  # 3 unique
+                "high": [str(i) for i in range(30)],  # 30 unique
             }
         )
         cols = pd.Index(["low", "high"])
@@ -73,9 +75,7 @@ class TestGetCardSplit:
         assert len(high) == 0
 
     def test_all_high(self):
-        df = pd.DataFrame(
-            {"a": list(range(20)), "b": list(range(20))}
-        ).astype(str)
+        df = pd.DataFrame({"a": list(range(20)), "b": list(range(20))}).astype(str)
         cols = pd.Index(["a", "b"])
         low, high = get_card_split(df, cols, n=5)
         assert len(low) == 0
@@ -91,6 +91,7 @@ class TestGetCardSplit:
 # ---------------------------------------------------------------------------
 # _build_preprocessor
 # ---------------------------------------------------------------------------
+
 
 class TestBuildPreprocessor:
     def test_numeric_only(self):
@@ -127,6 +128,7 @@ class TestBuildPreprocessor:
 # ---------------------------------------------------------------------------
 # LazyRegressor
 # ---------------------------------------------------------------------------
+
 
 class TestLazyRegressorInit:
     def test_default_params(self):

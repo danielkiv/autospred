@@ -3,9 +3,7 @@ from pathlib import Path
 from setuptools import find_packages, setup
 
 README = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
-REQUIREMENTS = (
-    Path(__file__).parent / "requirements.txt"
-).read_text().splitlines()
+REQUIREMENTS = (Path(__file__).parent / "requirements.txt").read_text().splitlines()
 
 setup(
     name="autospred",

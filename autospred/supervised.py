@@ -324,7 +324,11 @@ class LazyRegressor:
             start = time.perf_counter()
             try:
                 y_pred = self._fit_predict_one(
-                    model, X_transformed, y, coords=coords, W=W,
+                    model,
+                    X_transformed,
+                    y,
+                    coords=coords,
+                    W=W,
                 )
             except Exception as exc:
                 if not self.ignore_warnings:
@@ -335,7 +339,9 @@ class LazyRegressor:
             self.models_[name] = model
 
             r2 = r2_score(y, y_pred)
-            adj_r2 = adjusted_r_squared(r2, X_transformed.shape[0], X_transformed.shape[1])
+            adj_r2 = adjusted_r_squared(
+                r2, X_transformed.shape[0], X_transformed.shape[1]
+            )
             rmse = float(np.sqrt(mean_squared_error(y, y_pred)))
 
             row: dict[str, Any] = {
